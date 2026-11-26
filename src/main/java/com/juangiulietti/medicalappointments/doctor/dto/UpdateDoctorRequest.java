@@ -1,4 +1,15 @@
 package com.juangiulietti.medicalappointments.doctor.dto;
 
-public class UpdateDoctorRequest {
-}
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+
+public record UpdateDoctorRequest(
+        @NotBlank(message = "First name cannot be blank") @Size(max = 100, message = "First name length cannot be greater than 100")
+        String firstName,
+
+        @NotBlank(message = "Last name cannot be blank") @Size(max = 100, message = "Last name length cannot be greater than 100")
+        String lastName,
+
+        @Size(max = 30, message = "Phone number length cannot be greater than 30")
+        String phoneNumber
+) {}
