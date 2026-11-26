@@ -10,5 +10,5 @@ public record DoctorResponse (
         String lastName,
         String email,
         String phoneNumber,
-        List<SpecialtyResponse> specialty
+        List<SpecialtyResponse> specialties
 ) {}
