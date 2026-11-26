@@ -96,4 +96,10 @@ public class User {
     public void deactivate(){
         this.active = false;
     }
+
+    public void update(String firstName, String lastName, String phoneNumber){
+        this.firstName = firstName;
+        this.lastName = lastName;
+        this.phoneNumber = phoneNumber;
+    }
 }
