@@ -37,4 +37,9 @@ public class GlobalHandler {
 
         return problemDetail;
     }
+
+    @ExceptionHandler(IllegalException.class)
+    public ProblemDetail handleIllegal(IllegalException ex){
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
+    }
 }

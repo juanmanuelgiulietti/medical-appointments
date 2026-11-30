@@ -49,11 +49,13 @@ public class User {
     protected User(){}
 
     public User(String firstName, String lastName, String email, String passwordHash, String phoneNumber, Set<UserRole> userRoles) {
-        this.firstName = firstName;
-        this.lastName = lastName;
+        this.firstName = firstName.strip();
+        this.lastName = lastName.strip();
         this.email = email.strip().toLowerCase(Locale.ROOT);
         this.passwordHash = passwordHash;
-        this.phoneNumber = phoneNumber;
+        if(phoneNumber != null && !phoneNumber.isBlank()){
+            this.phoneNumber = phoneNumber.strip();
+        }
         this.userRoles.addAll(userRoles);
     }
 
@@ -95,5 +97,16 @@ public class User {
 
     public void deactivate(){
         this.active = false;
+    }
+
+    public void update(String firstName, String lastName, String phoneNumber){
+        this.firstName = firstName.strip();
+        this.lastName = lastName.strip();
+
+        if(phoneNumber == null || phoneNumber.isBlank()) {
+            this.phoneNumber = null;
+        } else {
+            this.phoneNumber = phoneNumber.strip();
+        }
     }
 }

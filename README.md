@@ -8,7 +8,7 @@ API REST para la gestión de turnos de un centro médico con varias sedes.
 - [x] Sedes (CRUD)
 - [x] Tipos de consulta (CRUD)
 - [x] Usuarios con roles y contraseña inicial (base para médicos y pacientes)
-- [ ] Médicos
+- [x] Médicos
 - [ ] Pacientes
 - [ ] Disponibilidad de turnos
 - [ ] Reserva y cancelación
@@ -82,6 +82,31 @@ Son credenciales de desarrollo: no deben usarse en producción.
 ##### Administrador inicial
 - El primer administrador se crea con una migración (V3). Ver las [credenciales de desarrollo](#credenciales-del-administrador-solo-desarrollo).
 
+#### Médicos
+
+##### Alta
+- **El alta la hace un administrador y crea, en la misma operación, el usuario (con rol `DOCTOR`) y el médico.** Si algo falla, no se crea ninguno de los dos.
+- **Un médico no puede existir sin especialidades:** el alta exige al menos una.
+- **Las especialidades se indican por sus ids.** Si alguna no existe, se rechaza todo el alta (responde 404).
+- **La matrícula es única** (responde 409) y se guarda sin espacios al inicio ni al final.
+- **El email es único** (responde 409), como en todo usuario.
+- **La contraseña inicial se muestra una única vez**, en la respuesta del alta.
+
+##### Modificación
+- Se pueden modificar nombre, apellido y teléfono.
+- **El email y la matrícula no se pueden modificar.**
+- El update es un `PUT`: si el teléfono llega vacío o `null`, se borra.
+
+##### Especialidades
+- **Se agregan y se quitan de a una**, con endpoints propios.
+- Agregar una especialidad que el médico ya tiene responde 409.
+- Quitar una especialidad que el médico no tiene responde 404.
+- **No se puede quitar la última especialidad** (responde 409). Para reemplazarla, primero se agrega la nueva y después se quita la vieja.
+
+##### Baja y consultas
+- **El `DELETE` no borra al médico: lo desactiva.**
+- Los médicos inactivos no aparecen en el listado, y buscarlos por id responde 404, como si no existieran.
+
 ## Endpoints
 
 ### Especialidades — `/api/specialties`
@@ -111,12 +136,25 @@ Son credenciales de desarrollo: no deben usarse en producción.
 | PUT | `/api/specialties/{specialtyId}/consultation-types/{id}` | Actualiza nombre y duración | 200, 400, 404, 409 |
 | DELETE | `/api/specialties/{specialtyId}/consultation-types/{id}` | Elimina un tipo de consulta | 204, 404 |
 
+### Médicos — `/api/doctors`
+| Método | URL | Descripción | Respuestas |
+|---|---|---|---|
+| POST | `/api/doctors` | Crea un médico | 201, 400, 404, 409 |
+| POST | `/api/doctors/{doctorId}/specialties/{specialtyId}` | Añade una especialidad | 200, 404, 409 |
+| GET | `/api/doctors` | Lista todos los médicos activos | 200 |
+| GET | `/api/doctors/{doctorId}` | Busca un médico | 200, 404 |
+| PUT | `/api/doctors/{doctorId}` | Actualiza nombre, apellido y teléfono | 200, 400, 404 |
+| DELETE | `/api/doctors/{doctorId}` | Desactiva un médico | 204, 404 |
+| DELETE | `/api/doctors/{doctorId}/specialties/{specialtyId}` | Elimina una especialidad | 200, 404, 409 |
+
 Los errores se devuelven en formato `ProblemDetail` (RFC 9457).
 
 ## Pendientes conocidos
 - Eliminar una especialidad o un tipo de consulta que esté en uso (por ejemplo, con tipos de consulta, médicos o turnos asociados) hoy responde 500, porque la base rechaza el borrado por la clave foránea. Se evaluará responder 409 o usar baja lógica (soft delete) para conservar el historial.
-- Desactivar existe en la entidad (`deactivate`), pero todavía no hay un endpoint que lo use.
+- Desactivar usuarios solo está disponible para médicos (`DELETE /api/doctors/{id}`); falta para pacientes.
 - Un usuario inactivo no debería poder iniciar sesión: se aplica cuando haya login.
 - Agregar un rol a un usuario existente (el médico que además es admin): falta la operación.
 - Obligar a cambiar la contraseña inicial en el primer ingreso: requiere una columna nueva.
 - El administrador de desarrollo no puede existir así en producción: ahí se crearía con variables de entorno.
+- Definir qué pasa con los turnos futuros de un médico desactivado.
+- Falta un endpoint o filtro para que un administrador vea médicos inactivos (historial o reactivación).
