@@ -1,6 +1,7 @@
 package com.juangiulietti.medicalappointments.doctor.entity;
 
 import com.juangiulietti.medicalappointments.exception.DuplicateException;
+import com.juangiulietti.medicalappointments.exception.IllegalException;
 import com.juangiulietti.medicalappointments.exception.NotFoundException;
 import com.juangiulietti.medicalappointments.specialty.entity.Specialty;
 import com.juangiulietti.medicalappointments.user.entity.User;
@@ -74,7 +75,7 @@ public class Doctor {
         }
 
         if(specialties.size() == 1){
-            throw new IllegalStateException("Cannot remove the only specialty of a doctor");
+            throw new IllegalException("Cannot remove the only specialty of a doctor");
         }
 
         specialties.remove(specialty);
