@@ -9,7 +9,7 @@ API REST para la gestión de turnos de un centro médico con varias sedes.
 - [x] Tipos de consulta (CRUD)
 - [x] Usuarios con roles y contraseña inicial (base para médicos y pacientes)
 - [x] Médicos
-- [ ] Pacientes
+- [x] Pacientes
 - [ ] Disponibilidad de turnos
 - [ ] Reserva y cancelación
 - [ ] Autenticación con JWT y roles
@@ -107,6 +107,23 @@ Son credenciales de desarrollo: no deben usarse en producción.
 - **El `DELETE` no borra al médico: lo desactiva.**
 - Los médicos inactivos no aparecen en el listado, y buscarlos por id responde 404, como si no existieran.
 
+#### Pacientes
+
+##### Alta
+- **El alta la hace un recepcionista y crea, en la misma operación, el usuario (con rol `PATIENT`) y el paciente.** Si algo falla, no se crea ninguno de los dos.
+- **El email es único** (responde 409), como en todo usuario.
+- **La contraseña inicial se muestra una única vez**, en la respuesta del alta.
+- **El documento es único** (responde 409) y se guarda en mayúsculas y sin espacios al inicio ni al final.
+
+##### Modificación
+- Se pueden modificar nombre, apellido, teléfono y obra social.
+- **El email y el documento no se pueden modificar.**
+- El update es un `PUT`: si el teléfono o la obra social llegan vacíos o `null`, se borran.
+
+##### Baja y consultas
+- **El `DELETE` no borra al paciente: lo desactiva.**
+- Los pacientes inactivos no aparecen en el listado, y buscarlos por id responde 404, como si no existieran.
+
 ## Endpoints
 
 ### Especialidades — `/api/specialties`
@@ -147,14 +164,24 @@ Son credenciales de desarrollo: no deben usarse en producción.
 | DELETE | `/api/doctors/{doctorId}` | Desactiva un médico | 204, 404 |
 | DELETE | `/api/doctors/{doctorId}/specialties/{specialtyId}` | Elimina una especialidad | 200, 404, 409 |
 
+### Pacientes — `/api/patients`
+| Método | URL | Descripción | Respuestas |
+|---|---|---|---|
+| POST | `/api/patients` | Crea un paciente | 201, 400, 409 |
+| GET | `/api/patients` | Lista todos los pacientes activos| 200 |
+| GET | `/api/patients/{id}` | Busca por id | 200, 404 |
+| GET | `/api/patients/search?documentNumber={documentNumber}` | Busca un paciente activo por documento | 200, 404 |
+| PUT | `/api/patients/{id}` | Actualiza nombre, apellido, teléfono y obra social | 200, 400, 404 |
+| DELETE | `/api/patients/{id}` | Desactiva un paciente | 204, 404 |
+
 Los errores se devuelven en formato `ProblemDetail` (RFC 9457).
 
 ## Pendientes conocidos
 - Eliminar una especialidad o un tipo de consulta que esté en uso (por ejemplo, con tipos de consulta, médicos o turnos asociados) hoy responde 500, porque la base rechaza el borrado por la clave foránea. Se evaluará responder 409 o usar baja lógica (soft delete) para conservar el historial.
-- Desactivar usuarios solo está disponible para médicos (`DELETE /api/doctors/{id}`); falta para pacientes.
 - Un usuario inactivo no debería poder iniciar sesión: se aplica cuando haya login.
 - Agregar un rol a un usuario existente (el médico que además es admin): falta la operación.
 - Obligar a cambiar la contraseña inicial en el primer ingreso: requiere una columna nueva.
 - El administrador de desarrollo no puede existir así en producción: ahí se crearía con variables de entorno.
 - Definir qué pasa con los turnos futuros de un médico desactivado.
 - Falta un endpoint o filtro para que un administrador vea médicos inactivos (historial o reactivación).
+- Un documento cargado con error no se puede corregir: no es modificable, y dar de baja al paciente para crearlo de nuevo choca con la unicidad del email (también entre usuarios inactivos). Opciones a evaluar: permitir corregir el documento (con validación de duplicados) o reactivar al paciente existente.
