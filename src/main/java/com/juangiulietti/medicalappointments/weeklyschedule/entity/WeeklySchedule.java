@@ -1,6 +1,7 @@
 package com.juangiulietti.medicalappointments.weeklyschedule.entity;
 
 import com.juangiulietti.medicalappointments.doctor.entity.Doctor;
+import com.juangiulietti.medicalappointments.exception.InvalidDataException;
 import com.juangiulietti.medicalappointments.location.entity.Location;
 import jakarta.persistence.*;
 
@@ -15,11 +16,11 @@ public class WeeklySchedule {
     @Column(name = "weekly_schedule_id")
     private Long id;
 
-    @ManyToMany(fetch = FetchType.LAZY)
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "doctor_id", nullable = false)
     private Doctor doctor;
 
-    @ManyToMany(fetch = FetchType.LAZY)
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "location_id", nullable = false)
     private Location location;
 
@@ -32,4 +33,52 @@ public class WeeklySchedule {
 
     @Column(nullable = false)
     private LocalTime endTime;
+
+    protected WeeklySchedule(){}
+    public WeeklySchedule(Doctor doctor, Location location, DayOfWeek dayOfWeek, LocalTime startTime, LocalTime endTime) {
+        if (!endTime.isAfter(startTime)) {
+            throw new InvalidDataException("End time must be after start time");
+        }
+
+        this.doctor = doctor;
+        this.location = location;
+        this.dayOfWeek = dayOfWeek;
+        this.startTime = startTime;
+        this.endTime = endTime;
+    }
+
+    public Long getId() {
+        return id;
+    }
+
+    public Doctor getDoctor() {
+        return doctor;
+    }
+
+    public Location getLocation() {
+        return location;
+    }
+
+    public DayOfWeek getDayOfWeek() {
+        return dayOfWeek;
+    }
+
+    public LocalTime getStartTime() {
+        return startTime;
+    }
+
+    public LocalTime getEndTime() {
+        return endTime;
+    }
+
+    public void update(Location location, DayOfWeek dayOfWeek, LocalTime startTime, LocalTime endTime){
+        if (!endTime.isAfter(startTime)) {
+            throw new InvalidDataException("End time must be after start time");
+        }
+
+        this.dayOfWeek = dayOfWeek;
+        this.startTime = startTime;
+        this.endTime = endTime;
+        this.location = location;
+    }
 }
