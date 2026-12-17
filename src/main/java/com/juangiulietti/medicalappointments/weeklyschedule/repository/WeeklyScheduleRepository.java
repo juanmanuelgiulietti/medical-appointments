@@ -9,6 +9,8 @@ import java.util.List;
 
 public interface WeeklyScheduleRepository extends JpaRepository<WeeklySchedule, Long> {
     List<WeeklySchedule> findAllByDoctorId(Long doctorId);
+
     boolean existsByDoctorIdAndDayOfWeekAndStartTimeLessThanAndEndTimeGreaterThan(Long doctorId, DayOfWeek dayOfWeek, LocalTime newEndTime, LocalTime newStartTime);
+
     boolean existsByDoctorIdAndDayOfWeekAndStartTimeLessThanAndEndTimeGreaterThanAndIdNot(Long doctorId, DayOfWeek dayOfWeek, LocalTime newEndTime, LocalTime newStartTime, Long weeklyScheduleId);
 }
