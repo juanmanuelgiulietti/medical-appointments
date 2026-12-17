@@ -42,4 +42,9 @@ public class GlobalHandler {
     public ProblemDetail handleIllegal(IllegalException ex){
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
     }
+
+    @ExceptionHandler(InvalidDataException.class)
+    public ProblemDetail handleInvalidData(InvalidDataException ex){
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());
+    }
 }
