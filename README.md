@@ -10,6 +10,7 @@ API REST para la gestión de turnos de un centro médico con varias sedes.
 - [x] Usuarios con roles y contraseña inicial (base para médicos y pacientes)
 - [x] Médicos
 - [x] Pacientes
+- [x] Agenda semanal de los médicos
 - [ ] Disponibilidad de turnos
 - [ ] Reserva y cancelación
 - [ ] Autenticación con JWT y roles
@@ -124,6 +125,25 @@ Son credenciales de desarrollo: no deben usarse en producción.
 - **El `DELETE` no borra al paciente: lo desactiva.**
 - Los pacientes inactivos no aparecen en el listado, y buscarlos por id responde 404, como si no existieran.
 
+#### Agenda semanal
+
+##### Franjas
+- **La agenda de un médico se arma con franjas semanales**: un día de la semana, una hora de inicio, una de fin y una sede (por ejemplo, lunes de 9:00 a 13:00 en la sede Centro).
+- **El médico tiene que existir y estar activo** (responde 404). Lo mismo para consultar su agenda.
+- **La sede tiene que existir** (responde 404).
+- **La hora de fin tiene que ser posterior a la de inicio.** Lo valida la entidad (responde 400).
+
+##### Superposición
+- **Un médico no puede tener dos franjas que se pisen el mismo día**, aunque sean en sedes distintas: no puede estar en dos lugares a la vez. Se valida en el servicio al crear y al actualizar (responde 409), y la base lo garantiza con una restricción `EXCLUDE`.
+- Las franjas se toman como rangos semiabiertos: una que termina a las 13:00 no choca con otra que empieza a las 13:00.
+- Al actualizar, la franja no se compara consigo misma.
+
+##### Modificación y baja
+- Se pueden modificar el día, los horarios y la sede.
+- **El médico de una franja no se puede cambiar.**
+- **El `DELETE` borra la franja de verdad**: ninguna otra tabla la referencia.
+- Los turnos guardan sus propios horarios, así que cambiar la agenda no modifica los turnos ya dados.
+
 ## Endpoints
 
 ### Especialidades — `/api/specialties`
@@ -174,6 +194,14 @@ Son credenciales de desarrollo: no deben usarse en producción.
 | PUT | `/api/patients/{id}` | Actualiza nombre, apellido, teléfono y obra social | 200, 400, 404 |
 | DELETE | `/api/patients/{id}` | Desactiva un paciente | 204, 404 |
 
+### Agenda semanal — `/api/weekly-schedules`
+| Método | URL | Descripción | Respuestas |
+|---|---|---|---|
+| POST | `/api/weekly-schedules` | Crea una franja para un médico | 201, 400, 404, 409 |
+| GET | `/api/weekly-schedules?doctorId={doctorId}` | Lista las franjas de un médico activo | 200, 404 |
+| PUT | `/api/weekly-schedules/{id}` | Actualiza día, horarios y sede | 200, 400, 404, 409 |
+| DELETE | `/api/weekly-schedules/{id}` | Elimina una franja | 204, 404 |
+
 Los errores se devuelven en formato `ProblemDetail` (RFC 9457).
 
 ## Pendientes conocidos
@@ -185,3 +213,4 @@ Los errores se devuelven en formato `ProblemDetail` (RFC 9457).
 - Definir qué pasa con los turnos futuros de un médico desactivado.
 - Falta un endpoint o filtro para que un administrador vea médicos inactivos (historial o reactivación).
 - Un documento cargado con error no se puede corregir: no es modificable, y dar de baja al paciente para crearlo de nuevo choca con la unicidad del email (también entre usuarios inactivos). Opciones a evaluar: permitir corregir el documento (con validación de duplicados) o reactivar al paciente existente.
+- Definir qué pasa con los turnos que queden fuera de una franja modificada o eliminada: se resuelve cuando existan los turnos.
