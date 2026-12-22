@@ -11,6 +11,7 @@ API REST para la gestión de turnos de un centro médico con varias sedes.
 - [x] Médicos
 - [x] Pacientes
 - [x] Agenda semanal de los médicos
+- [x] Excepciones a la agenda (feriados, cierres de sede, ausencias de médicos)
 - [ ] Disponibilidad de turnos
 - [ ] Reserva y cancelación
 - [ ] Autenticación con JWT y roles
@@ -144,6 +145,34 @@ Son credenciales de desarrollo: no deben usarse en producción.
 - **El `DELETE` borra la franja de verdad**: ninguna otra tabla la referencia.
 - Los turnos guardan sus propios horarios, así que cambiar la agenda no modifica los turnos ya dados.
 
+#### Excepciones a la agenda
+
+##### Alcance
+- **Una excepción bloquea la atención durante un período**, con fecha y hora de inicio y de fin, y un motivo obligatorio (hasta 500 caracteres).
+- **Cada excepción tiene un alcance (`scope`)**, y según el alcance lleva o no médico y sede:
+
+| Scope | Médico | Sede | Ejemplo |
+|---|---|---|---|
+| `GENERAL` | no | no | Feriado: cierra todo el centro |
+| `LOCATION` | no | sí | Una sede cierra por obras |
+| `DOCTOR` | sí | no | Un médico está de vacaciones |
+
+- **Una combinación que no corresponde al scope se rechaza** (responde 400). Lo valida la entidad y la base lo garantiza con un `CHECK`.
+- **El fin tiene que ser posterior al inicio** (responde 400).
+- Las fechas son de calendario, sin zona horaria: representan la hora del reloj del centro, igual que la agenda semanal.
+
+##### Alta
+- Si se indica un médico, tiene que existir y estar activo (responde 404). Si se indica una sede, tiene que existir (responde 404).
+- **Se registra qué usuario creó la excepción.** Por ahora llega su id en el request (404 si no existe); cuando haya login, saldrá del usuario autenticado.
+- La fecha de creación la asigna la base.
+
+##### Modificación y baja
+- **Solo se puede modificar el motivo.** Si cambian las fechas o a quién afecta, es otra excepción: se borra y se crea una nueva.
+- **El `DELETE` borra la excepción de verdad**: ninguna otra tabla la referencia.
+
+##### Consultas
+- El listado devuelve todas las excepciones, o solo las de un scope si se filtra por él.
+
 ## Endpoints
 
 ### Especialidades — `/api/specialties`
@@ -179,9 +208,9 @@ Son credenciales de desarrollo: no deben usarse en producción.
 | POST | `/api/doctors` | Crea un médico | 201, 400, 404, 409 |
 | POST | `/api/doctors/{doctorId}/specialties/{specialtyId}` | Añade una especialidad | 200, 404, 409 |
 | GET | `/api/doctors` | Lista todos los médicos activos | 200 |
-| GET | `/api/doctors/{doctorId}` | Busca un médico | 200, 404 |
-| PUT | `/api/doctors/{doctorId}` | Actualiza nombre, apellido y teléfono | 200, 400, 404 |
-| DELETE | `/api/doctors/{doctorId}` | Desactiva un médico | 204, 404 |
+| GET | `/api/doctors/{id}` | Busca un médico | 200, 404 |
+| PUT | `/api/doctors/{id}` | Actualiza nombre, apellido y teléfono | 200, 400, 404 |
+| DELETE | `/api/doctors/{id}` | Desactiva un médico | 204, 404 |
 | DELETE | `/api/doctors/{doctorId}/specialties/{specialtyId}` | Elimina una especialidad | 200, 404, 409 |
 
 ### Pacientes — `/api/patients`
@@ -202,15 +231,25 @@ Son credenciales de desarrollo: no deben usarse en producción.
 | PUT | `/api/weekly-schedules/{id}` | Actualiza día, horarios y sede | 200, 400, 404, 409 |
 | DELETE | `/api/weekly-schedules/{id}` | Elimina una franja | 204, 404 |
 
+### Excepciones a la agenda — `/api/schedule-exceptions`
+| Método | URL | Descripción | Respuestas |
+|---|---|---|---|
+| POST | `/api/schedule-exceptions` | Crea una excepción | 201, 400, 404 |
+| GET | `/api/schedule-exceptions` | Lista todas las excepciones | 200 |
+| GET | `/api/schedule-exceptions?scope={scope}` | Lista las excepciones de un scope (`GENERAL`, `LOCATION`, `DOCTOR`) | 200, 400 |
+| PUT | `/api/schedule-exceptions/{id}` | Actualiza el motivo | 200, 400, 404 |
+| DELETE | `/api/schedule-exceptions/{id}` | Elimina una excepción | 204, 404 |
+
 Los errores se devuelven en formato `ProblemDetail` (RFC 9457).
 
 ## Pendientes conocidos
-- Eliminar una especialidad o un tipo de consulta que esté en uso (por ejemplo, con tipos de consulta, médicos o turnos asociados) hoy responde 500, porque la base rechaza el borrado por la clave foránea. Se evaluará responder 409 o usar baja lógica (soft delete) para conservar el historial.
+- Eliminar una especialidad, un tipo de consulta o una sede que esté en uso (por ejemplo, con tipos de consulta, médicos, franjas de agenda, excepciones o turnos asociados) hoy responde 500, porque la base rechaza el borrado por la clave foránea. Se evaluará responder 409 o usar baja lógica (soft delete) para conservar el historial.
 - Un usuario inactivo no debería poder iniciar sesión: se aplica cuando haya login.
 - Agregar un rol a un usuario existente (el médico que además es admin): falta la operación.
 - Obligar a cambiar la contraseña inicial en el primer ingreso: requiere una columna nueva.
 - El administrador de desarrollo no puede existir así en producción: ahí se crearía con variables de entorno.
-- Definir qué pasa con los turnos futuros de un médico desactivado.
+- Definir qué pasa con los turnos futuros, las franjas de agenda y las excepciones de un médico desactivado: hoy quedan guardadas.
 - Falta un endpoint o filtro para que un administrador vea médicos inactivos (historial o reactivación).
 - Un documento cargado con error no se puede corregir: no es modificable, y dar de baja al paciente para crearlo de nuevo choca con la unicidad del email (también entre usuarios inactivos). Opciones a evaluar: permitir corregir el documento (con validación de duplicados) o reactivar al paciente existente.
 - Definir qué pasa con los turnos que queden fuera de una franja modificada o eliminada: se resuelve cuando existan los turnos.
+- El usuario que crea una excepción llega como id en el request: es provisorio hasta que haya login, y hoy cualquiera podría indicar otro usuario.
